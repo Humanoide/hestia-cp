@@ -1,0 +1,55 @@
+¡Ah, perfecto! Ahora tenemos el problema exacto:
+
+unknown entry 'PHP_FPM_BIN'
+
+Eso significa que el archivo del pool /etc/php/8.1/fpm/pool.d/odoo-barcelona.es.conf tiene una línea inválida. PHP-FPM no reconoce PHP_FPM_BIN. Por eso no arranca y Hestia devuelve Error 500 en todas las webs.
+
+🔹 Cómo solucionarlo
+
+Edita el archivo problemático:
+
+sudo nano /etc/php/8.1/fpm/pool.d/odoo-barcelona.es.conf
+
+Ve a la línea 34 (según el error) y busca algo como:
+
+PHP_FPM_BIN = /usr/sbin/php-fpm8.1
+
+o cualquier línea que no pertenezca a la sintaxis estándar de PHP-FPM.
+
+Elimina o comenta la línea agregando ; al inicio:
+
+; PHP_FPM_BIN = /usr/sbin/php-fpm8.1
+
+Guarda y cierra (Ctrl+O, Enter, Ctrl+X).
+
+🔹 Verifica que la configuración ahora sea correcta
+sudo php-fpm8.1 -t
+
+Debe decir [OK] configuration file test is successful
+
+Si aparece algún otro error, repite el mismo proceso en ese archivo o en otro pool.
+
+🔹 Reinicia PHP-FPM
+sudo systemctl restart php8.1-fpm
+sudo systemctl status php8.1-fpm
+
+Ahora debería arrancar correctamente.
+
+Tus WordPress deberían dejar de dar Error 500.
+
+💡 Nota:
+Hestia a veces agrega líneas como PHP_FPM_BIN en los pools al editar manualmente, pero no son válidas para PHP-FPM. Cada pool debe contener solo parámetros reconocidos como:
+
+[pool_name]
+user = usuario
+group = usuario
+listen = /run/php/php8.1-fpm-pool.sock
+pm = dynamic
+pm.max_children = 8
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 3
+
+Si quieres, puedo hacer un comando para detectar automáticamente todos los pools con líneas inválidas como PHP_FPM_BIN y comentarlas, así arreglamos todos los pools de Hestia de golpe.
+
+¿Quieres que haga eso?
